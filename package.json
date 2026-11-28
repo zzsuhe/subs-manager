@@ -1,1 +1,37 @@
-{"dependencies":{"@prisma/composer":"0.40.0","@prisma/composer-prisma-cloud":"0.40.0","@prisma/orm-postgres":"8.0.0-rc.25","effect":"4.1.4","next":"16.4.6","pg":"^8.22.0","react":"^19","react-dom":"^19"},"description":"订阅管理小应用（练手项目）：Next.js + Prisma ORM + Prisma Postgres，目标部署到 Prisma Compute","devDependencies":{"@types/node":"^24","@types/pg":"^8.20.0","@types/react":"^19","@types/react-dom":"^19","dotenv":"^17.2.3","prisma":"8.0.0-rc.35","typescript":"^5"},"name":"subs-manager","overrides":{"@effect/platform-bun":"4.1.4","@effect/platform-node":"4.1.4","@effect/platform-node-shared":"4.1.4","effect":"4.1.4"},"private":true,"scripts":{"build":"next build","dev":"next dev","start":"next start","typecheck":"tsc --noEmit"},"version":"0.1.0"}
+{
+  "dependencies": {
+    "@prisma/composer": "0.40.0",
+    "@prisma/composer-prisma-cloud": "0.40.0",
+    "@prisma/orm-postgres": "8.0.0-rc.25",
+    "effect": "4.1.4",
+    "next": "16.4.6",
+    "pg": "^8.22.0",
+    "react": "^19",
+    "react-dom": "^19"
+  },
+  "description": "订阅管理小应用（练手项目）：Next.js + Prisma ORM + Prisma Postgres，目标部署到 Prisma Compute",
+  "devDependencies": {
+    "@types/node": "^24",
+    "@types/pg": "^8.20.0",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "dotenv": "^17.2.3",
+    "prisma": "8.0.0-rc.35",
+    "typescript": "^5"
+  },
+  "name": "subs-manager",
+  "overrides": {
+    "@effect/platform-bun": "4.1.4",
+    "@effect/platform-node": "4.1.4",
+    "@effect/platform-node-shared": "4.1.4",
+    "effect": "4.1.4"
+  },
+  "private": true,
+  "scripts": {
+    "build": "next build",
+    "dev": "next dev",
+    "start": "next start",
+    "typecheck": "tsc --noEmit"
+  },
+  "version": "0.1.0"
+}
