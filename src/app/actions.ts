@@ -2,14 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { Prisma, type BillingCycle } from "@/generated/prisma/client";
-import { prisma } from "@/lib/prisma";
-import { CYCLES } from "@/lib/utils";
+import service from "@/service";
+import { CYCLES, type BillingCycle } from "@/lib/utils";
 
 type SubscriptionInput = {
   name: string;
   provider: string | null;
-  price: Prisma.Decimal;
+  // Prisma 8 的 numeric 列按十进制文本（字符串）读写。
+  price: string;
   currency: string;
   cycle: BillingCycle;
   nextRenewalDate: Date;
@@ -28,13 +28,11 @@ function parseSubscriptionForm(formData: FormData): SubscriptionInput {
   if (!name) throw new Error("订阅名称必填");
 
   const priceRaw = String(formData.get("price") ?? "").trim();
-  let price: Prisma.Decimal;
-  try {
-    price = new Prisma.Decimal(priceRaw);
-  } catch {
+  const priceNumber = Number(priceRaw);
+  if (!priceRaw || Number.isNaN(priceNumber)) {
     throw new Error("价格必须是数字");
   }
-  if (price.isNegative()) throw new Error("价格不能为负数");
+  if (priceNumber < 0) throw new Error("价格不能为负数");
 
   const cycle = String(formData.get("cycle") ?? "MONTHLY");
   if (!CYCLES.includes(cycle as BillingCycle)) {
@@ -55,7 +53,7 @@ function parseSubscriptionForm(formData: FormData): SubscriptionInput {
   return {
     name,
     provider: optionalText(formData, "provider"),
-    price,
+    price: priceRaw,
     currency: String(formData.get("currency") ?? "HKD").trim() || "HKD",
     cycle: cycle as BillingCycle,
     nextRenewalDate,
@@ -67,7 +65,9 @@ function parseSubscriptionForm(formData: FormData): SubscriptionInput {
 
 export async function createSubscription(formData: FormData): Promise<void> {
   const data = parseSubscriptionForm(formData);
-  await prisma.subscription.create({ data });
+  const { db } = service.load();
+  // id / createdAt / updatedAt 由 ORM 客户端按契约自动生成，不必传。
+  await db.client.orm.public.Subscription.create(data);
   revalidatePath("/");
   redirect("/");
 }
@@ -76,7 +76,8 @@ export async function updateSubscription(formData: FormData): Promise<void> {
   const id = String(formData.get("id") ?? "");
   if (!id) throw new Error("缺少订阅 id");
   const data = parseSubscriptionForm(formData);
-  await prisma.subscription.update({ where: { id }, data });
+  const { db } = service.load();
+  await db.client.orm.public.Subscription.where({ id }).update(data);
   revalidatePath("/");
   redirect("/");
 }
@@ -84,7 +85,8 @@ export async function updateSubscription(formData: FormData): Promise<void> {
 export async function deleteSubscription(formData: FormData): Promise<void> {
   const id = String(formData.get("id") ?? "");
   if (!id) throw new Error("缺少订阅 id");
-  await prisma.subscription.delete({ where: { id } });
+  const { db } = service.load();
+  await db.client.orm.public.Subscription.where({ id }).delete();
   revalidatePath("/");
   redirect("/");
 }

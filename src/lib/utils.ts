@@ -1,4 +1,5 @@
-import type { BillingCycle } from "@/generated/prisma/client";
+// 与数据契约（src/prisma/contract.d.ts）里 BillingCycle 值集的成员一致。
+export type BillingCycle = "MONTHLY" | "YEARLY" | "WEEKLY" | "ONE_TIME";
 
 export const CYCLES: BillingCycle[] = [
   "MONTHLY",
