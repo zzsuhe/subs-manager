@@ -1,0 +1,90 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { Prisma, type BillingCycle } from "@/generated/prisma/client";
+import { prisma } from "@/lib/prisma";
+import { CYCLES } from "@/lib/utils";
+
+type SubscriptionInput = {
+  name: string;
+  provider: string | null;
+  price: Prisma.Decimal;
+  currency: string;
+  cycle: BillingCycle;
+  nextRenewalDate: Date;
+  category: string | null;
+  notes: string | null;
+  reminderDays: number;
+};
+
+function optionalText(formData: FormData, key: string): string | null {
+  const value = String(formData.get(key) ?? "").trim();
+  return value === "" ? null : value;
+}
+
+function parseSubscriptionForm(formData: FormData): SubscriptionInput {
+  const name = String(formData.get("name") ?? "").trim();
+  if (!name) throw new Error("订阅名称必填");
+
+  const priceRaw = String(formData.get("price") ?? "").trim();
+  let price: Prisma.Decimal;
+  try {
+    price = new Prisma.Decimal(priceRaw);
+  } catch {
+    throw new Error("价格必须是数字");
+  }
+  if (price.isNegative()) throw new Error("价格不能为负数");
+
+  const cycle = String(formData.get("cycle") ?? "MONTHLY");
+  if (!CYCLES.includes(cycle as BillingCycle)) {
+    throw new Error("计费周期不合法");
+  }
+
+  const dateRaw = String(formData.get("nextRenewalDate") ?? "");
+  const nextRenewalDate = new Date(`${dateRaw}T00:00:00.000Z`);
+  if (!dateRaw || Number.isNaN(nextRenewalDate.getTime())) {
+    throw new Error("下次续费日期不合法");
+  }
+
+  const reminderRaw = Number.parseInt(
+    String(formData.get("reminderDays") ?? "3"),
+    10,
+  );
+
+  return {
+    name,
+    provider: optionalText(formData, "provider"),
+    price,
+    currency: String(formData.get("currency") ?? "HKD").trim() || "HKD",
+    cycle: cycle as BillingCycle,
+    nextRenewalDate,
+    category: optionalText(formData, "category"),
+    notes: optionalText(formData, "notes"),
+    reminderDays: Number.isNaN(reminderRaw) ? 3 : Math.max(0, reminderRaw),
+  };
+}
+
+export async function createSubscription(formData: FormData): Promise<void> {
+  const data = parseSubscriptionForm(formData);
+  await prisma.subscription.create({ data });
+  revalidatePath("/");
+  redirect("/");
+}
+
+export async function updateSubscription(formData: FormData): Promise<void> {
+  const id = String(formData.get("id") ?? "");
+  if (!id) throw new Error("缺少订阅 id");
+  const data = parseSubscriptionForm(formData);
+  await prisma.subscription.update({ where: { id }, data });
+  revalidatePath("/");
+  redirect("/");
+}
+
+export async function deleteSubscription(formData: FormData): Promise<void> {
+  const id = String(formData.get("id") ?? "");
+  if (!id) throw new Error("缺少订阅 id");
+  await prisma.subscription.delete({ where: { id } });
+  revalidatePath("/");
+  redirect("/");
+}

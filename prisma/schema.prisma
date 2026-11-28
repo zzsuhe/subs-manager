@@ -1,0 +1,33 @@
+// Prisma schema — 订阅管理（subs-manager）
+// 文档: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum BillingCycle {
+  MONTHLY
+  YEARLY
+  WEEKLY
+  ONE_TIME
+}
+
+model Subscription {
+  id              String       @id @default(cuid())
+  name            String
+  provider        String?
+  price           Decimal      @db.Decimal(10, 2)
+  currency        String       @default("HKD")
+  cycle           BillingCycle
+  nextRenewalDate DateTime
+  category        String?
+  notes           String?
+  reminderDays    Int          @default(3)
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+}
