@@ -1,6 +1,6 @@
 import Link from "next/link";
 import DeleteButton from "@/components/DeleteButton";
-import { prisma } from "@/lib/prisma";
+import service from "@/service";
 import {
   CYCLE_LABELS,
   daysUntilRenewal,
@@ -11,9 +11,12 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const subs = await prisma.subscription.findMany({
-    orderBy: { nextRenewalDate: "asc" },
-  });
+  // Next.js 在构建时会导入每个路由模块（没有运行时环境），
+  // 因此 service.load() 只能在请求内调用；它自带缓存，按请求调用是安全的。
+  const { db } = service.load();
+  const subs = await db.client.orm.public.Subscription
+    .orderBy((s) => s.nextRenewalDate.asc())
+    .all();
 
   const totalMonthly = subs.reduce(
     (sum, s) => sum + monthlyEquivalent(Number(s.price), s.cycle),
@@ -64,7 +67,7 @@ export default async function HomePage() {
                 </div>
                 <div className="sub-side">
                   <div className="price">
-                    {s.currency} {s.price.toFixed(2)}
+                    {s.currency} {Number(s.price).toFixed(2)}
                   </div>
                   {overdue ? (
                     <span className="badge badge-danger">

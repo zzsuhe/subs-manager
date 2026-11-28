@@ -1,12 +1,15 @@
 import nextjs from "@prisma/composer/nextjs";
-import { compute, rawPostgres } from "@prisma/composer-prisma-cloud";
+import { compute } from "@prisma/composer-prisma-cloud";
+import { postgres } from "@prisma/composer-prisma-cloud/orm";
+import { subsData } from "./prisma/data";
 
-// Prisma Composer 服务声明（格式见 docs/composer/porting-an-app 的 Next.js 一节）：
-// - 用 nextjs 构建适配器，appDir 指向项目根目录；要求 next.config.ts 设置 output: "standalone"（已设置）；
-// - 数据库依赖声明为 rawPostgres()：平台置备 Prisma Postgres 并把连接信息交给本服务。
-//   应用代码本身仍按标准 Prisma ORM 写法从 DATABASE_URL 读连接串，注入方式的待确认点见 README。
+// Prisma Composer 服务声明：
+// - 用 nextjs 构建适配器，appDir 指向项目根目录；next.config.ts 已设置 output: "standalone"；
+// - 数据库依赖声明为 postgres(subsData)：平台置备 Prisma Postgres，并按数据契约
+//   提供类型化的 Prisma ORM 8 客户端（service.load().db.client）。
+//   应用代码不再从 DATABASE_URL 读连接串，连接信息由服务依赖注入。
 export default compute({
   name: "web",
-  deps: { db: rawPostgres() },
+  deps: { db: postgres(subsData) },
   build: nextjs({ module: import.meta.url, appDir: ".." }),
 });

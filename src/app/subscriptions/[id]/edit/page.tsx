@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import SubscriptionForm from "@/components/SubscriptionForm";
 import { updateSubscription } from "@/app/actions";
-import { prisma } from "@/lib/prisma";
+import service from "@/service";
 import { toDateInputValue } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -12,7 +12,9 @@ export default async function EditSubscriptionPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const sub = await prisma.subscription.findUnique({ where: { id } });
+  // service.load() 自带缓存，在请求内调用是安全的（构建时不执行）。
+  const { db } = service.load();
+  const sub = await db.client.orm.public.Subscription.first({ id });
   if (!sub) notFound();
 
   return (
@@ -25,7 +27,7 @@ export default async function EditSubscriptionPage({
           id: sub.id,
           name: sub.name,
           provider: sub.provider ?? "",
-          price: sub.price.toString(),
+          price: sub.price,
           currency: sub.currency,
           cycle: sub.cycle,
           nextRenewalDate: toDateInputValue(sub.nextRenewalDate),

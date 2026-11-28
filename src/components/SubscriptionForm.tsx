@@ -1,4 +1,4 @@
-import type { BillingCycle } from "@/generated/prisma/client";
+import type { BillingCycle } from "@/lib/utils";
 import { CURRENCIES, CYCLE_LABELS, CYCLES } from "@/lib/utils";
 
 export type SubscriptionFormValues = {
